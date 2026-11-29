@@ -1,5 +1,6 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../core/network/api_failure.dart';
 import '../../../core/network/retry.dart';
 import '../data/collections_repository.dart';
 import '../domain/collection_entry.dart';
@@ -63,9 +64,17 @@ class MyCollectionsController extends _$MyCollectionsController {
   }
 
   Future<void> addItem(String collectionId, String titleId) async {
-    await ref
-        .read(collectionsRepositoryProvider)
-        .addItem(collectionId, titleId);
+    try {
+      await ref
+          .read(collectionsRepositoryProvider)
+          .addItem(collectionId, titleId);
+    } on ApiNotFound {
+      // Collection deleted, membership lost, or unknown title: a reload fixes the first two.
+      if (ref.mounted) ref.invalidateSelf();
+      rethrow;
+    }
+    // Disposed during the request: Riverpod 3 throws on any use of `ref`.
+    if (!ref.mounted) return;
     changeItemCount(collectionId, 1);
     // The collection screen may still be in the stack under the title page.
     ref.invalidate(collectionItemsControllerProvider(collectionId));

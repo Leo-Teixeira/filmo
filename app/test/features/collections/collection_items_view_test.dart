@@ -1,26 +1,11 @@
 import 'package:filmo/core/network/api_failure.dart';
 import 'package:filmo/features/collections/domain/collection_detail_entry.dart';
-import 'package:filmo/features/collections/domain/collection_members_entry.dart';
 import 'package:filmo/features/collections/presentation/widgets/collection_items_view.dart';
-import 'package:filmo/features/titles/domain/media_title.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-CollectionDetailEntry fakeItem({
-  String titleId = 'dune-uuid',
-  String title = 'Dune',
-  MemberProfile? addedBy = const MemberProfile(id: 'u1', displayName: 'Léo'),
-}) => CollectionDetailEntry(
-  addedBy: addedBy,
-  addedAt: DateTime(2026, 11, 26),
-  title: MediaTitle(
-    id: titleId,
-    type: TitleType.movie,
-    isAnime: false,
-    title: title,
-  ),
-);
+import '../../helpers/fake_collections_repository.dart';
 
 void main() {
   late List<CollectionDetailEntry> removed;
