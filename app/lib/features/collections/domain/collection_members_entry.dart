@@ -7,6 +7,7 @@ part 'collection_members_entry.g.dart';
 @freezed
 abstract class CollectionMembersEntry with _$CollectionMembersEntry {
   const factory CollectionMembersEntry({
+    @JsonKey(unknownEnumValue: CollectionRole.member)
     required CollectionRole role,
     required DateTime joinedAt,
     required MemberProfile user,

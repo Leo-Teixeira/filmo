@@ -159,4 +159,21 @@ void main() {
     expect(request.path, '/collections/col-1/items');
     expect(request.data, {'titleId': 'title-1'});
   });
+
+  test(
+    'parses members, an unknown future role falling back to member',
+    () async {
+      final (repo, _) = _repo(200, [
+        {
+          'role': 'ADMIN',
+          'joinedAt': '2026-11-26T10:00:00.000Z',
+          'user': {'id': 'user-2', 'displayName': 'Sam'},
+        },
+      ]);
+
+      final members = await repo.showMembers('col-1');
+
+      expect(members.single.role, CollectionRole.member);
+    },
+  );
 }
