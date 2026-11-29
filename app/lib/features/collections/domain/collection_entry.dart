@@ -4,7 +4,14 @@ part 'collection_entry.freezed.dart';
 part 'collection_entry.g.dart';
 
 @JsonEnum(fieldRename: FieldRename.screamingSnake)
-enum CollectionRole { owner, member }
+enum CollectionRole {
+  owner('Propriétaire'),
+  member('Membre');
+
+  const CollectionRole(this.label);
+
+  final String label;
+}
 
 @freezed
 abstract class CollectionEntry with _$CollectionEntry {
