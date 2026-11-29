@@ -1,3 +1,6 @@
+import 'package:filmo/features/collections/domain/collection_entry.dart';
+import 'package:filmo/features/collections/presentation/collection_errors.dart';
+import 'package:filmo/features/collections/presentation/my_collections_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -28,13 +31,13 @@ class TitleDetailScreen extends ConsumerWidget {
   }
 }
 
-class _Details extends StatelessWidget {
+class _Details extends ConsumerWidget {
   const _Details({required this.title});
 
   final MediaTitle title;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -64,6 +67,24 @@ class _Details extends StatelessWidget {
                 ],
               ),
             ),
+            AddToCollection(
+              add: (collection) async {
+                // Captured before the await: the page may be closed by the time the API answers.
+                final messenger = ScaffoldMessenger.of(context);
+                try {
+                  await ref
+                      .read(myCollectionsControllerProvider.notifier)
+                      .addItem(collection.id, title.id);
+                  messenger.showSnackBar(
+                    SnackBar(content: Text('Ajouté à « ${collection.name} ».')),
+                  );
+                } catch (e) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(addItemErrorMessage(e))),
+                  );
+                }
+              },
+            ),
           ],
         ),
         const SizedBox(height: 20),
@@ -72,6 +93,30 @@ class _Details extends StatelessWidget {
         Text(title.overview ?? 'Pas de synopsis disponible.'),
         const TmdbAttribution(),
       ],
+    );
+  }
+}
+
+class AddToCollection extends ConsumerWidget {
+  const AddToCollection({super.key, required this.add});
+
+  final Future<void> Function(CollectionEntry collection) add;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final collections = ref.watch(myCollectionsControllerProvider);
+
+    return collections.when(
+      data: (collections) => PopupMenuButton<CollectionEntry>(
+        tooltip: 'Ajouter à une collection',
+        itemBuilder: (_) => [
+          for (final collection in collections)
+            PopupMenuItem(value: collection, child: Text(collection.name)),
+        ],
+        onSelected: add,
+      ),
+      error: (error, _) => const Text('Erreur, réessaie plus tard.'),
+      loading: () => const Center(child: CircularProgressIndicator()),
     );
   }
 }

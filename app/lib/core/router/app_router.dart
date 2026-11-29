@@ -1,3 +1,5 @@
+import 'package:filmo/features/collections/presentation/collections_detail_screen.dart';
+import 'package:filmo/features/collections/presentation/collections_screen.dart';
 import 'package:filmo/features/library/presentation/library_screen.dart';
 import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
@@ -65,6 +67,18 @@ GoRouter appRouter(Ref ref) {
         path: AppRoutes.titleDetailPattern,
         builder: (context, state) =>
             TitleDetailScreen(id: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: AppRoutes.collections,
+        builder: (context, state) => const CollectionsScreen(),
+        routes: [
+          GoRoute(
+            // Relative: go_router joins it to the parent, giving /collections/:id.
+            path: ':id',
+            builder: (context, state) =>
+                CollectionsDetailScreen(id: state.pathParameters['id']!),
+          ),
+        ],
       ),
     ],
   );
