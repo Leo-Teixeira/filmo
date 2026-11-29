@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:filmo/core/network/api_failure.dart';
 import 'package:filmo/features/collections/data/collections_repository.dart';
 import 'package:filmo/features/collections/domain/collection_entry.dart';
@@ -82,5 +84,38 @@ void main() {
     );
 
     expect(reloaded.map((c) => c.name), ['Films']);
+  });
+
+  test('addItem raises the item count once the API confirms', () async {
+    await controller().addItem('col-1', 'title-1');
+
+    expect(repo.addedItems, [('col-1', 'title-1')]);
+    expect(current()?.single.itemCount, 3);
+  });
+
+  test(
+    'addItem to a vanished collection reloads the list and rethrows',
+    () async {
+      repo
+        ..addFailure = const ApiNotFound()
+        ..stored.clear();
+      await expectLater(
+        controller().addItem('col-1', 'title-1'),
+        throwsA(isA<ApiNotFound>()),
+      );
+
+      await container.read(myCollectionsControllerProvider.future);
+      expect(current(), isEmpty);
+    },
+  );
+
+  test('addItem does not throw when the screen closes mid-request', () async {
+    final held = repo.heldAdd = Completer<void>();
+    final adding = controller().addItem('col-1', 'title-1');
+
+    container.dispose();
+    held.complete();
+
+    await expectLater(adding, completes);
   });
 }

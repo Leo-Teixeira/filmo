@@ -212,11 +212,12 @@ describe('Collections (e2e)', () => {
       .send({ name: 'Renamed' })
       .expect(200);
 
-    await http()
+    const added = await http()
       .post(`/collections/${id}/items`)
       .set('Authorization', member)
       .send({ titleId })
       .expect(201);
+    expect(added.body).toMatchObject({ title: { id: titleId } });
     await http()
       .post(`/collections/${id}/items`)
       .set('Authorization', owner)

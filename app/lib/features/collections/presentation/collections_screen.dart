@@ -207,7 +207,7 @@ class _MembersDialog extends ConsumerWidget {
           for (CollectionMembersEntry member in members) ...[
             ListTile(
               title: Text(member.user.displayName),
-              trailing: Text(member.role.name),
+              trailing: Text(member.role.label),
             ),
           ],
         ],

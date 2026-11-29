@@ -2,9 +2,14 @@ import 'package:filmo/app.dart';
 import 'package:filmo/features/auth/data/auth_repository.dart';
 import 'package:filmo/features/auth/domain/auth_exception.dart';
 import 'package:filmo/features/auth/domain/user.dart';
+import 'package:filmo/core/router/app_router.dart';
+import 'package:filmo/features/collections/data/collections_repository.dart';
+import 'package:filmo/features/collections/presentation/collections_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'helpers/fake_collections_repository.dart';
 
 const _user = User(id: '1', email: 'leo@filmo.local', displayName: 'Léo');
 
@@ -46,10 +51,18 @@ class FakeAuthRepository implements AuthRepository {
   }
 }
 
-Future<void> pumpApp(WidgetTester tester, FakeAuthRepository repo) async {
+Future<void> pumpApp(
+  WidgetTester tester,
+  FakeAuthRepository repo, {
+  FakeCollectionsRepository? collections,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [authRepositoryProvider.overrideWithValue(repo)],
+      overrides: [
+        authRepositoryProvider.overrideWithValue(repo),
+        if (collections != null)
+          collectionsRepositoryProvider.overrideWithValue(collections),
+      ],
       child: const FilmoApp(),
     ),
   );
@@ -103,6 +116,26 @@ void main() {
     await pumpApp(tester, FakeAuthRepository(session: _user));
 
     expect(find.text('Bonjour Léo'), findsOneWidget);
+  });
+
+  testWidgets('tapping a collection opens its detail through the real router', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      FakeAuthRepository(session: _user),
+      collections: FakeCollectionsRepository([fakeCollection()]),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(FilmoApp)),
+    );
+    container.read(appRouterProvider).go(AppRoutes.collections);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Soirées'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CollectionsDetailScreen), findsOneWidget);
   });
 
   testWidgets('drops the stored token when /me fails right after login', (

@@ -240,24 +240,38 @@ describe('CollectionsService', () => {
   });
 
   describe('items', () => {
-    it('records who added the title', async () => {
-      collectionItem.create.mockResolvedValue({});
+    it('records who added the title, scoped to the caller membership', async () => {
+      collection.update.mockResolvedValue({ items: [{ titleId: 'title-1' }] });
 
-      await service.addItem('col-1', 'user-1', 'title-1');
+      await expect(
+        service.addItem('col-1', 'user-1', 'title-1'),
+      ).resolves.toEqual({ titleId: 'title-1' });
 
-      expect(collectionItem.create).toHaveBeenCalledWith(
+      expect(collection.update).toHaveBeenCalledWith(
         expect.objectContaining({
+          where: { id: 'col-1', members: { some: { userId: 'user-1' } } },
           data: {
-            collectionId: 'col-1',
-            titleId: 'title-1',
-            addedById: 'user-1',
+            items: { create: { titleId: 'title-1', addedById: 'user-1' } },
           },
         }),
       );
+      // Only the new item goes back: no collection field (inviteCode…) may leak.
+      const [args] = collection.update.mock.lastCall as [{ select: object }];
+      expect(Object.keys(args.select)).toEqual(['items']);
+    });
+
+    it('returns 404 when the caller is not a member', async () => {
+      collection.update.mockRejectedValue(
+        prismaError(PrismaErrorCode.RecordNotFound),
+      );
+
+      await expect(
+        service.addItem('col-1', 'user-1', 'title-1'),
+      ).rejects.toBeInstanceOf(CollectionNotFoundException);
     });
 
     it('maps a duplicate to 409', async () => {
-      collectionItem.create.mockRejectedValue(
+      collection.update.mockRejectedValue(
         prismaError(PrismaErrorCode.UniqueConstraintViolation),
       );
 
@@ -267,7 +281,7 @@ describe('CollectionsService', () => {
     });
 
     it('tells an unknown title from a collection deleted mid-request', async () => {
-      collectionItem.create.mockRejectedValue(
+      collection.update.mockRejectedValue(
         prismaError(PrismaErrorCode.ForeignKeyViolation),
       );
 

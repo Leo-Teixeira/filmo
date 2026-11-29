@@ -8,7 +8,6 @@ abstract final class AppRoutes {
 
   static const libraryStatusPattern = '/library/:status';
   static const titleDetailPattern = '/titles/:id';
-  static const collectionDetailPattern = '/collections/:id';
 
   static String titleDetail(String id) => '/titles/$id';
   static String collectionDetail(String id) => '/collections/$id';
