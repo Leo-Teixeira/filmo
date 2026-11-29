@@ -191,11 +191,19 @@ export class CollectionsService {
 
   async addItem(collectionId: string, userId: string, titleId: string) {
     try {
-      return await this.prisma.collectionItem.create({
-        data: { collectionId, titleId, addedById: userId },
-        select: itemSelect,
+      // Re-checks membership in the same transaction as the insert (defence in depth behind the guard).
+      const row = await this.prisma.collection.update({
+        where: { id: collectionId, members: { some: { userId } } },
+        data: { items: { create: { titleId, addedById: userId } } },
+        select: { items: { where: { titleId }, select: itemSelect } },
       });
+      const item = row.items.at(0);
+      if (!item) throw new CollectionNotFoundException();
+      return item;
     } catch (e) {
+      if (isPrismaError(e, PrismaErrorCode.RecordNotFound)) {
+        throw new CollectionNotFoundException();
+      }
       if (isPrismaError(e, PrismaErrorCode.UniqueConstraintViolation)) {
         throw new TitleAlreadyInCollectionException();
       }
