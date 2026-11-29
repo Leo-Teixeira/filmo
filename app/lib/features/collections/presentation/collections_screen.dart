@@ -1,14 +1,18 @@
+import 'package:filmo/core/router/app_routes.dart';
 import 'package:filmo/features/collections/domain/collection_members_entry.dart';
 import 'package:filmo/features/collections/presentation/collection_members_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_failure.dart';
 import '../domain/collection_entry.dart';
 import 'collection_errors.dart';
 import 'collection_validators.dart';
 import 'my_collections_controller.dart';
+import 'widgets/confirm_then.dart';
+import 'widgets/scrollable_message.dart';
 import 'widgets/single_field_dialog.dart';
 
 class CollectionsScreen extends ConsumerWidget {
@@ -54,14 +58,14 @@ class CollectionsScreen extends ConsumerWidget {
             .then<void>((_) {}, onError: (_) {}),
         child: collections.when(
           data: (list) => list.isEmpty
-              ? const _Message(
+              ? const ScrollableMessage(
                   'Crée une collection ou rejoins celle d\'un ami.',
                 )
               : ListView.builder(
                   itemCount: list.length,
                   itemBuilder: (context, i) => _CollectionTile(list[i]),
                 ),
-          error: (error, _) => _Message(
+          error: (error, _) => ScrollableMessage(
             userMessage(error),
             action: TextButton(
               onPressed: collections.isLoading
@@ -93,25 +97,6 @@ class CollectionsScreen extends ConsumerWidget {
 
   Future<void> _openDialog(BuildContext context, Widget dialog) =>
       showDialog<void>(context: context, builder: (_) => dialog);
-}
-
-/// Scrollable so pull-to-refresh also works on the empty and error states.
-class _Message extends StatelessWidget {
-  const _Message(this.text, {this.action});
-
-  final String text;
-  final Widget? action;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(32),
-      children: [
-        Text(text, textAlign: TextAlign.center),
-        if (action != null) Center(child: action),
-      ],
-    );
-  }
 }
 
 class _CollectionTile extends ConsumerWidget {
@@ -150,6 +135,7 @@ class _CollectionTile extends ConsumerWidget {
                 ),
         ],
       ),
+      onTap: () => context.push(AppRoutes.collectionDetail(collection.id)),
     );
   }
 
@@ -164,13 +150,13 @@ class _CollectionTile extends ConsumerWidget {
       case _Action.copyCode:
         _copyCode(context);
       case _Action.delete:
-        _confirmThen(
+        confirmThen(
           context,
           'Supprimer « ${collection.name} » pour tous ses membres ?',
           () => controller.delete(collection.id),
         );
       case _Action.leave:
-        _confirmThen(
+        confirmThen(
           context,
           'Quitter « ${collection.name} » ?',
           () => controller.leave(collection.id),
@@ -184,36 +170,6 @@ class _CollectionTile extends ConsumerWidget {
     final messenger = ScaffoldMessenger.of(context);
     await Clipboard.setData(ClipboardData(text: collection.inviteCode!));
     messenger.showSnackBar(const SnackBar(content: Text('Code copié.')));
-  }
-
-  Future<void> _confirmThen(
-    BuildContext context,
-    String question,
-    Future<void> Function() mutation,
-  ) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(question),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Confirmer'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    try {
-      await mutation();
-    } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(userMessage(e))));
-    }
   }
 
   Future<void> _showMembers(BuildContext context, String collectionId) async {
@@ -256,7 +212,7 @@ class _MembersDialog extends ConsumerWidget {
           ],
         ],
       ),
-      // _Message is a ListView sized for a full screen; a dialog needs content with an intrinsic size.
+      // ScrollableMessage is a ListView sized for a full screen; a dialog needs content with an intrinsic size.
       error: (err, stackTrace) => Column(
         mainAxisSize: MainAxisSize.min,
         children: [

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:filmo/features/collections/domain/collection_detail_entry.dart';
 import 'package:filmo/features/collections/domain/collection_members_entry.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -73,6 +74,23 @@ class CollectionsRepository {
               CollectionMembersEntry.fromJson(member as Map<String, dynamic>),
         )
         .toList();
+  }
+
+  Future<List<CollectionDetailEntry>> getById(String id) async {
+    try {
+      // Encoded: a crafted deep link like "..%2Flibrary" must not reach another API route.
+      final response = await _dio.get<List<dynamic>>(
+        '/collection-items/${Uri.encodeComponent(id)}',
+      );
+      return response.data!
+          .map(
+            (titles) =>
+                CollectionDetailEntry.fromJson(titles as Map<String, dynamic>),
+          )
+          .toList();
+    } on DioException catch (e) {
+      throw ApiFailure.fromDio(e);
+    }
   }
 }
 

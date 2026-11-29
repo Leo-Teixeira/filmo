@@ -1,5 +1,6 @@
 import 'package:filmo/core/network/api_failure.dart';
 import 'package:filmo/features/collections/data/collections_repository.dart';
+import 'package:filmo/features/collections/domain/collection_detail_entry.dart';
 import 'package:filmo/features/collections/domain/collection_entry.dart';
 import 'package:filmo/features/collections/domain/collection_members_entry.dart';
 
@@ -88,5 +89,11 @@ class FakeCollectionsRepository implements CollectionsRepository {
   Future<List<CollectionMembersEntry>> showMembers(String collectionId) async {
     _maybeFail();
     return [...members];
+  }
+
+  @override
+  Future<List<CollectionDetailEntry>> getById(String id) async {
+    _maybeFail();
+    return [];
   }
 }
