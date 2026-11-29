@@ -73,7 +73,8 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const CollectionsScreen(),
         routes: [
           GoRoute(
-            path: AppRoutes.collectionDetailPattern,
+            // Relative: go_router joins it to the parent, giving /collections/:id.
+            path: ':id',
             builder: (context, state) =>
                 CollectionsDetailScreen(id: state.pathParameters['id']!),
           ),
