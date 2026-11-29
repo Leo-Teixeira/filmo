@@ -36,6 +36,8 @@ class FakeCollectionsRepository implements CollectionsRepository {
   final List<CollectionEntry> stored;
   ApiFailure? failure;
   final joinedCodes = <String>[];
+  final addedItems = <(String collectionId, String titleId)>[];
+  final removedItems = <(String collectionId, String titleId)>[];
   List<CollectionMembersEntry> members = [
     fakeMember(),
     fakeMember(id: 'user-2', displayName: 'Sam', role: CollectionRole.member),
@@ -95,5 +97,17 @@ class FakeCollectionsRepository implements CollectionsRepository {
   Future<List<CollectionDetailEntry>> getById(String id) async {
     _maybeFail();
     return [];
+  }
+
+  @override
+  Future<void> addItem(String collectionId, String titleId) async {
+    _maybeFail();
+    addedItems.add((collectionId, titleId));
+  }
+
+  @override
+  Future<void> removeItem(String collectionId, String titleId) async {
+    _maybeFail();
+    removedItems.add((collectionId, titleId));
   }
 }

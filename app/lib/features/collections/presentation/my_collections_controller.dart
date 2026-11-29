@@ -1,10 +1,9 @@
-import 'package:filmo/features/collections/domain/collection_detail_entry.dart';
-import 'package:filmo/features/collections/domain/collection_members_entry.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../../../core/network/retry.dart';
 import '../data/collections_repository.dart';
 import '../domain/collection_entry.dart';
+import 'collection_items_controller.dart';
 import 'collection_validators.dart';
 
 part 'my_collections_controller.g.dart';
@@ -62,4 +61,20 @@ class MyCollectionsController extends _$MyCollectionsController {
       change(current)..sort((a, b) => a.createdAt.compareTo(b.createdAt)),
     );
   }
+
+  Future<void> addItem(String collectionId, String titleId) async {
+    await ref
+        .read(collectionsRepositoryProvider)
+        .addItem(collectionId, titleId);
+    changeItemCount(collectionId, 1);
+    // The collection screen may still be in the stack under the title page.
+    ref.invalidate(collectionItemsControllerProvider(collectionId));
+  }
+
+  void changeItemCount(String collectionId, int delta) => _update(
+    (list) => [
+      for (final c in list)
+        c.id == collectionId ? c.copyWith(itemCount: c.itemCount + delta) : c,
+    ],
+  );
 }

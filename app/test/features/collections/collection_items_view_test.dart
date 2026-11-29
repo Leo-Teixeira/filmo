@@ -12,9 +12,6 @@ CollectionDetailEntry fakeItem({
   String title = 'Dune',
   MemberProfile? addedBy = const MemberProfile(id: 'u1', displayName: 'Léo'),
 }) => CollectionDetailEntry(
-  collectionId: 'col-1',
-  titleId: titleId,
-  addedById: addedBy?.id,
   addedBy: addedBy,
   addedAt: DateTime(2026, 11, 26),
   title: MediaTitle(

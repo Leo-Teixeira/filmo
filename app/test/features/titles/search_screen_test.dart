@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:filmo/core/network/api_failure.dart';
 import 'package:filmo/core/router/app_routes.dart';
+import 'package:filmo/features/collections/data/collections_repository.dart';
 import 'package:filmo/features/library/data/library_repository.dart';
 import 'package:filmo/features/titles/data/titles_repository.dart';
 import 'package:filmo/features/titles/domain/media_title.dart';
@@ -11,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../helpers/fake_collections_repository.dart';
 import '../../helpers/fake_library_repository.dart';
 
 final _dune = MediaTitle(
@@ -62,6 +64,10 @@ Future<void> pumpSearch(WidgetTester tester, FakeTitlesRepository repo) async {
         titlesRepositoryProvider.overrideWithValue(repo),
         // The detail screen embeds LibrarySection: without this override it would call the real API.
         libraryRepositoryProvider.overrideWithValue(FakeLibraryRepository()),
+        // The detail page lists my collections for "Ajouter à une collection".
+        collectionsRepositoryProvider.overrideWithValue(
+          FakeCollectionsRepository(),
+        ),
       ],
       child: MaterialApp.router(routerConfig: router),
     ),

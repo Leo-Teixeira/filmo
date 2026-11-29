@@ -246,11 +246,4 @@ export class CollectionsService {
     return toSummary(row);
   }
 
-  async getTitlesCollectionById(collectionId: string, userId: string) {
-    return await this.prisma.collectionItem.findMany({
-      where: {collectionId: collectionId},
-      select: { title: true }
-    });
-    
-  }
 }

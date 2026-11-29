@@ -8,10 +8,6 @@ part 'collection_detail_entry.g.dart';
 @freezed
 abstract class CollectionDetailEntry with _$CollectionDetailEntry {
   const factory CollectionDetailEntry({
-    required String collectionId,
-    required String titleId,
-    required String? addedById,
-    // Null once the member who added it has left or deleted their account.
     MemberProfile? addedBy,
     required DateTime addedAt,
     required MediaTitle title,
