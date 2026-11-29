@@ -63,48 +63,32 @@ class CollectionsRepository {
     }
   }
 
-  Future<List<CollectionMembersEntry>> showMembers(String collectionId) async {
-    try {
-      final response = await _dio.get<List<dynamic>>(
-        '${_path(collectionId)}/members',
-      );
+  Future<List<CollectionMembersEntry>> showMembers(String collectionId) =>
+      _call(() async {
+        final response = await _dio.get<List<dynamic>>(
+          '${_path(collectionId)}/members',
+        );
+        return response.data!
+            .map(
+              (m) => CollectionMembersEntry.fromJson(m as Map<String, dynamic>),
+            )
+            .toList();
+      });
 
-      return response.data!
-          .map(
-            (member) =>
-                CollectionMembersEntry.fromJson(member as Map<String, dynamic>),
-          )
-          .toList();
-    } on DioException catch (e) {
-      throw ApiFailure.fromDio(e);
-    }
-  }
+  // GET /collections/:id returns the summary with its items, newest first.
+  Future<List<CollectionDetailEntry>> getById(String id) => _call(() async {
+    final response = await _dio.get<Map<String, dynamic>>(_path(id));
+    return (response.data!['items'] as List<dynamic>)
+        .map((i) => CollectionDetailEntry.fromJson(i as Map<String, dynamic>))
+        .toList();
+  });
 
-  Future<List<CollectionDetailEntry>> getById(String id) async {
-    try {
-      // GET /collections/:id returns the summary with its items, newest first.
-      final response = await _dio.get<Map<String, dynamic>>(_path(id));
-      return (response.data!['items'] as List<dynamic>)
-          .map(
-            (titles) =>
-                CollectionDetailEntry.fromJson(titles as Map<String, dynamic>),
-          )
-          .toList();
-    } on DioException catch (e) {
-      throw ApiFailure.fromDio(e);
-    }
-  }
-
-  Future<void> addItem(String collectionId, String titleId) async {
-    try {
-      await _dio.post(
-        '${_path(collectionId)}/items',
-        data: {'titleId': titleId},
-      );
-    } on DioException catch (e) {
-      throw ApiFailure.fromDio(e);
-    }
-  }
+  Future<void> addItem(String collectionId, String titleId) => _call(
+    () => _dio.post<void>(
+      '${_path(collectionId)}/items',
+      data: {'titleId': titleId},
+    ),
+  );
 
   Future<void> removeItem(String collectionId, String titleId) => _doneIfGone(
     () => _dio.delete<void>(

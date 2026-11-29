@@ -106,4 +106,57 @@ void main() {
 
     await expectLater(repo.leave('col-1'), throwsA(isA<ApiConflict>()));
   });
+
+  test(
+    'reads the items out of GET /collections/:id, as the API shapes them',
+    () async {
+      final (repo, adapter) = _repo(200, {
+        ..._summary,
+        'items': [
+          {
+            'addedAt': '2026-11-27T10:00:00.000Z',
+            'addedBy': {'id': 'user-1', 'displayName': 'Léo'},
+            // Prisma sends the whole Title row: unknown fields must be ignored.
+            'title': {
+              'id': 'title-1',
+              'provider': 'tmdb',
+              'externalId': '438631',
+              'type': 'MOVIE',
+              'isAnime': false,
+              'title': 'Dune',
+              'cachedAt': '2026-11-20T10:00:00.000Z',
+            },
+          },
+          {
+            'addedAt': '2026-11-26T10:00:00.000Z',
+            'addedBy': null,
+            'title': {
+              'id': 'title-2',
+              'type': 'TV',
+              'isAnime': true,
+              'title': 'Frieren',
+            },
+          },
+        ],
+      });
+
+      final items = await repo.getById('col-1');
+
+      expect(adapter.requests.single.path, '/collections/col-1');
+      expect(items.map((i) => i.title.id), ['title-1', 'title-2']);
+      expect(items.first.addedBy?.displayName, 'Léo');
+      expect(items.last.addedBy, isNull);
+    },
+  );
+
+  test('adds a title with its id in the body', () async {
+    final (repo, adapter) = _repo(201, {});
+
+    await repo.addItem('col-1', 'title-1');
+
+    final request = adapter.requests.single;
+    expect(request.method, 'POST');
+    expect(request.path, '/collections/col-1/items');
+    expect(request.data, {'titleId': 'title-1'});
+  });
 }
