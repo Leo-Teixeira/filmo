@@ -245,5 +245,4 @@ export class CollectionsService {
     if (!row) throw new CollectionNotFoundException();
     return toSummary(row);
   }
-
 }

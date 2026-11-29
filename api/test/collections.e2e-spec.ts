@@ -68,7 +68,7 @@ describe('Collections (e2e)', () => {
         title: 'E2E',
       },
     });
-    
+
     titleId = title.id;
 
     const tvTitle = await prisma.title.create({
@@ -324,6 +324,5 @@ describe('Collections (e2e)', () => {
       .set('Authorization', memberAuth)
       .send({ titleId: tvId })
       .expect(404);
-
-  })
+  });
 });
