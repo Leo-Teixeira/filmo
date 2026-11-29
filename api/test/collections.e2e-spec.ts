@@ -22,6 +22,7 @@ describe('Collections (e2e)', () => {
   let member: string;
   let outsider: string;
   let titleId: string;
+  let tvId: string;
 
   const http = () => request(app.getHttpServer());
 
@@ -67,7 +68,19 @@ describe('Collections (e2e)', () => {
         title: 'E2E',
       },
     });
+
     titleId = title.id;
+
+    const tvTitle = await prisma.title.create({
+      data: {
+        provider: 'e2e-collections',
+        externalId: randomUUID(),
+        type: 'TV',
+        title: 'E2E2',
+      },
+    });
+
+    tvId = tvTitle.id;
   });
 
   afterAll(async () => {
@@ -287,5 +300,29 @@ describe('Collections (e2e)', () => {
 
     await http().delete('/me').set('Authorization', ownerAuth).expect(204);
     expect(await prisma.collection.findUnique({ where: { id } })).toBeNull();
+  });
+
+  it('refuses an item from a member who left the collection', async () => {
+    const [ownerAuth, memberAuth] = await Promise.all([signUp(), signUp()]);
+    const { id, inviteCode } = await createCollection(ownerAuth);
+    await http()
+      .post('/collections/join')
+      .set('Authorization', memberAuth)
+      .send({ inviteCode })
+      .expect(201);
+    await http()
+      .post(`/collections/${id}/items`)
+      .set('Authorization', memberAuth)
+      .send({ titleId })
+      .expect(201);
+    await http()
+      .post(`/collections/${id}/leave`)
+      .set('Authorization', memberAuth)
+      .expect(204);
+    await http()
+      .post(`/collections/${id}/items`)
+      .set('Authorization', memberAuth)
+      .send({ titleId: tvId })
+      .expect(404);
   });
 });

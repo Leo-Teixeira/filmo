@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:filmo/features/collections/domain/collection_detail_entry.dart';
 import 'package:filmo/features/collections/domain/collection_members_entry.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -63,17 +64,53 @@ class CollectionsRepository {
   }
 
   Future<List<CollectionMembersEntry>> showMembers(String collectionId) async {
-    final response = await _dio.get<List<dynamic>>(
-      '${_path(collectionId)}/members',
-    );
+    try {
+      final response = await _dio.get<List<dynamic>>(
+        '${_path(collectionId)}/members',
+      );
 
-    return response.data!
-        .map(
-          (member) =>
-              CollectionMembersEntry.fromJson(member as Map<String, dynamic>),
-        )
-        .toList();
+      return response.data!
+          .map(
+            (member) =>
+                CollectionMembersEntry.fromJson(member as Map<String, dynamic>),
+          )
+          .toList();
+    } on DioException catch (e) {
+      throw ApiFailure.fromDio(e);
+    }
   }
+
+  Future<List<CollectionDetailEntry>> getById(String id) async {
+    try {
+      // GET /collections/:id returns the summary with its items, newest first.
+      final response = await _dio.get<Map<String, dynamic>>(_path(id));
+      return (response.data!['items'] as List<dynamic>)
+          .map(
+            (titles) =>
+                CollectionDetailEntry.fromJson(titles as Map<String, dynamic>),
+          )
+          .toList();
+    } on DioException catch (e) {
+      throw ApiFailure.fromDio(e);
+    }
+  }
+
+  Future<void> addItem(String collectionId, String titleId) async {
+    try {
+      await _dio.post(
+        '${_path(collectionId)}/items',
+        data: {'titleId': titleId},
+      );
+    } on DioException catch (e) {
+      throw ApiFailure.fromDio(e);
+    }
+  }
+
+  Future<void> removeItem(String collectionId, String titleId) => _doneIfGone(
+    () => _dio.delete<void>(
+      '${_path(collectionId)}/items/${Uri.encodeComponent(titleId)}',
+    ),
+  );
 }
 
 @Riverpod(keepAlive: true)
