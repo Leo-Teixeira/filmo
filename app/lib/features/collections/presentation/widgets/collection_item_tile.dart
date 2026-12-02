@@ -1,6 +1,6 @@
 import 'package:filmo/core/router/app_routes.dart';
 import 'package:filmo/features/collections/domain/collection_detail_entry.dart';
-import 'package:filmo/features/common_widget/poster.dart';
+import 'package:filmo/core/widgets/poster.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 

@@ -1,4 +1,4 @@
-import 'package:filmo/features/common_widget/list_tile_title_widget.dart';
+import 'package:filmo/core/widgets/list_tile_title_widget.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
